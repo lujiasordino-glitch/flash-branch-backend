@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flash Express — 网点信息平台</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f2f5;color:#1a1a2e;min-height:100vh}
+
+/* ── Login ── */
+.login-page{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#e8401c 0%,#8b1a0a 100%)}
+.login-card{background:#fff;border-radius:16px;padding:40px 48px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.login-logo{text-align:center;margin-bottom:28px}
+.login-logo .icon{width:64px;height:64px;background:#e8401c;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:30px;color:#fff;margin-bottom:12px}
+.login-logo h1{font-size:20px;font-weight:700;color:#1a1a2e}
+.login-logo p{font-size:13px;color:#888;margin-top:4px}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:13px;font-weight:600;color:#555;margin-bottom:6px}
+.form-group input{width:100%;border:1.5px solid #e0e0e0;border-radius:8px;padding:10px 14px;font-size:14px;outline:none;transition:border-color .2s}
+.form-group input:focus{border-color:#e8401c;box-shadow:0 0 0 3px rgba(232,64,28,.1)}
+.btn-login{width:100%;background:#e8401c;color:#fff;border:none;border-radius:8px;padding:12px;font-size:15px;font-weight:600;cursor:pointer;transition:background .2s;margin-top:8px}
+.btn-login:hover{background:#c0321a}
+.btn-login:disabled{background:#f5a592;cursor:default}
+.login-error{background:#fff1f0;border:1px solid #ffa39e;color:#f5222d;border-radius:6px;padding:10px 14px;font-size:13px;margin-top:12px;display:none}
+
+/* ── Layout ── */
+.layout{display:flex;min-height:100vh}
+.sidebar{width:220px;background:#1a1a2e;color:#fff;flex-shrink:0;display:flex;flex-direction:column;transition:width .3s}
+.sidebar-logo{padding:20px 16px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:10px}
+.sidebar-logo .icon{width:36px;height:36px;background:#e8401c;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.sidebar-logo span{font-size:15px;font-weight:700}
+.nav{flex:1;padding:16px 0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:13px;color:rgba(255,255,255,.65);cursor:pointer;transition:all .15s;border-left:3px solid transparent}
+.nav-item:hover{color:#fff;background:rgba(255,255,255,.06)}
+.nav-item.active{color:#fff;background:rgba(232,64,28,.15);border-left-color:#e8401c}
+.nav-item .nav-icon{font-size:16px;width:20px;text-align:center}
+.sidebar-user{padding:16px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;color:rgba(255,255,255,.5)}
+.sidebar-user strong{display:block;color:rgba(255,255,255,.85);font-size:13px;margin-bottom:2px}
+.btn-logout{margin-top:8px;width:100%;background:rgba(255,255,255,.08);color:rgba(255,255,255,.6);border:none;border-radius:6px;padding:7px;font-size:12px;cursor:pointer;transition:all .2s}
+.btn-logout:hover{background:rgba(255,255,255,.15);color:#fff}
+.content{flex:1;overflow-y:auto;padding:24px;min-width:0}
+.page{display:none}
+.page.active{display:block}
+
+/* ── Common ── */
+.page-title{font-size:20px;font-weight:700;margin-bottom:20px}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+
+/* ── Stats ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:#fff;border-radius:12px;padding:16px 20px;box-shadow:0 1px 4px rgba(0,0,0,.08);border-left:4px solid #e8401c}
+.stat-card.blue{border-left-color:#1890ff}
+.stat-card.green{border-left-color:#52c41a}
+.stat-card.orange{border-left-color:#fa8c16}
+.stat-card.purple{border-left-color:#722ed1}
+.stat-card.red{border-left-color:#f5222d}
+.stat-num{font-size:28px;font-weight:800}
+.stat-label{font-size:12px;color:#888;margin-top:4px}
+.stat-sub{font-size:11px;color:#aaa;margin-top:2px}
+
+/* ── Filters ── */
+.filters{background:#fff;border-radius:12px;padding:14px 20px;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.filters-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg label{font-size:11px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.fg select,.fg input{border:1px solid #d9d9d9;border-radius:6px;padding:6px 10px;font-size:13px;outline:none;min-width:120px;background:#fff}
+.fg select:focus,.fg input:focus{border-color:#e8401c}
+.fg input.wide{min-width:220px}
+.btn{padding:7px 14px;border-radius:6px;border:none;cursor:pointer;font-size:13px;font-weight:500;transition:all .2s}
+.btn-primary{background:#e8401c;color:#fff}
+.btn-primary:hover{background:#c0321a}
+.btn-ghost{background:#f5f5f5;color:#555}
+.btn-ghost:hover{background:#e8e8e8}
+.btn-danger{background:#fff1f0;color:#f5222d;border:1px solid #ffa39e}
+.btn-danger:hover{background:#f5222d;color:#fff}
+.btn-sm{padding:4px 10px;font-size:12px}
+
+/* ── Table ── */
+.tbl-wrap{overflow-x:auto}
+.tbl-header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid #f0f0f0}
+.tbl-header h3{font-size:15px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:#fafafa;padding:10px 12px;text-align:left;font-weight:600;color:#555;border-bottom:2px solid #f0f0f0;white-space:nowrap;cursor:pointer;user-select:none}
+thead th:hover{background:#f0f0f0}
+tbody tr:hover{background:#fff7f5}
+tbody td{padding:9px 12px;border-bottom:1px solid #f5f5f5;vertical-align:middle}
+.cell-id{font-family:monospace;font-weight:600;color:#e8401c;font-size:12px}
+.cell-name{font-weight:500;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500;white-space:nowrap}
+.b-signed{background:#f6ffed;color:#52c41a;border:1px solid #b7eb8f}
+.b-term{background:#fff1f0;color:#f5222d;border:1px solid #ffa39e}
+.b-none{background:#fafafa;color:#999;border:1px solid #e0e0e0}
+.b-hub{background:#e6f7ff;color:#1890ff;border:1px solid #91d5ff}
+.b-dc{background:#f9f0ff;color:#722ed1;border:1px solid #d3adf7}
+.b-dp{background:#fff7e6;color:#fa8c16;border:1px solid #ffd591}
+.b-dp0{background:#f5f5f5;color:#666;border:1px solid #d9d9d9}
+.b-admin{background:#fff0f6;color:#eb2f96;border:1px solid #ffadd2}
+.b-viewer{background:#f0f5ff;color:#2f54eb;border:1px solid #adc6ff}
+
+/* ── Pagination ── */
+.pagination{display:flex;justify-content:flex-end;align-items:center;gap:6px;padding:12px 20px;border-top:1px solid #f0f0f0;flex-wrap:wrap}
+.pg-btn{width:30px;height:30px;border:1px solid #d9d9d9;border-radius:5px;background:#fff;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center}
+.pg-btn:hover:not(:disabled){border-color:#e8401c;color:#e8401c}
+.pg-btn.active{background:#e8401c;color:#fff;border-color:#e8401c}
+.pg-btn:disabled{opacity:.4;cursor:default}
+.pg-info{font-size:12px;color:#888;margin-right:4px}
+
+/* ── Detail Modal ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;overflow-y:auto;padding:40px 16px}
+.overlay.show{display:flex;align-items:flex-start;justify-content:center}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:780px;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:su .25s ease}
+@keyframes su{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.modal-head{background:linear-gradient(135deg,#e8401c,#c0321a);color:#fff;padding:18px 24px;border-radius:16px 16px 0 0;display:flex;justify-content:space-between;align-items:flex-start}
+.modal-head h2{font-size:17px;font-weight:700}
+.modal-head p{font-size:12px;opacity:.8;margin-top:3px}
+.modal-close{background:rgba(255,255,255,.2);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:16px;flex-shrink:0;margin-left:12px}
+.modal-close:hover{background:rgba(255,255,255,.35)}
+.modal-body{display:grid;grid-template-columns:1fr 1fr;padding:20px}
+.ms{padding:10px 14px}
+.ms h4{font-size:11px;font-weight:700;color:#e8401c;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;padding-bottom:5px;border-bottom:1px solid #fee8e3}
+.ms h4.mt{margin-top:14px}
+.ir{display:flex;margin-bottom:7px;font-size:13px}
+.il{min-width:95px;color:#999;font-size:12px;flex-shrink:0}
+.iv{flex:1;color:#222;font-weight:500;word-break:break-all;line-height:1.5}
+.iv.empty{color:#ccc;font-style:italic;font-weight:400}
+
+/* ── User Management ── */
+.section-actions{display:flex;justify-content:flex-end;margin-bottom:16px}
+.form-modal-body{padding:24px;display:flex;flex-direction:column;gap:14px}
+.fm-row{display:flex;flex-direction:column;gap:5px}
+.fm-row label{font-size:13px;font-weight:600;color:#555}
+.fm-row input,.fm-row select{border:1.5px solid #e0e0e0;border-radius:8px;padding:9px 12px;font-size:14px;outline:none}
+.fm-row input:focus,.fm-row select:focus{border-color:#e8401c}
+.fm-actions{display:flex;justify-content:flex-end;gap:8px;padding:0 24px 20px}
+.empty-state{text-align:center;padding:50px;color:#aaa;font-size:14px}
+.update-bar{background:#fff7e6;border:1px solid #ffd591;color:#fa8c16;border-radius:8px;padding:8px 16px;font-size:13px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+
+@media(max-width:700px){
+  .sidebar{width:60px}
+  .sidebar-logo span,.nav-item span,.sidebar-user{display:none}
+  .modal-body{grid-template-columns:1fr}
+  .content{padding:16px}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══════════════════════════════════════ -->
+<div id="loginPage" class="login-page">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="icon">⚡</div>
+      <h1>Flash Express</h1>
+      <p>网点信息管理平台</p>
+    </div>
+    <div class="form-group">
+      <label>用户名</label>
+      <input id="loginUser" type="text" placeholder="请输入用户名" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label>密码</label>
+      <input id="loginPass" type="password" placeholder="请输入密码" autocomplete="current-password">
+    </div>
+    <button class="btn-login" id="loginBtn" onclick="doLogin()">登 录</button>
+    <div class="login-error" id="loginError"></div>
+  </div>
+</div>
+
+<!-- ══ APP ════════════════════════════════════════ -->
+<div id="appLayout" class="layout" style="display:none">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="icon">⚡</div>
+      <span>Flash Dashboard</span>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" onclick="showPage('branches')" id="nav-branches">
+        <span class="nav-icon">🏪</span><span>网点信息</span>
+      </div>
+      <div class="nav-item" onclick="showPage('users')" id="nav-users" style="display:none">
+        <span class="nav-icon">👥</span><span>用户管理</span>
+      </div>
+    </nav>
+    <div class="sidebar-user">
+      <strong id="sidebarUsername"></strong>
+      <span id="sidebarRole"></span>
+      <button class="btn-logout" onclick="logout()">退出登录</button>
+    </div>
+  </aside>
+
+  <main class="content">
+    <!-- Branches page -->
+    <div id="page-branches" class="page active">
+      <div class="page-title">网点基础信息</div>
+      <div id="updateBar" class="update-bar" style="display:none">
+        ⏰ 数据更新时间：<span id="updatedAt"></span>
+      </div>
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="filters">
+        <div class="filters-row">
+          <div class="fg"><label>搜索</label><input class="wide" id="fSearch" placeholder="FH ID 或网点名称..." oninput="debounceFilter()"></div>
+          <div class="fg"><label>状态</label>
+            <select id="fStatus" onchange="applyFilters()">
+              <option value="">全部</option>
+              <option value="签约">签约</option>
+              <option value="解约">解约</option>
+            </select>
+          </div>
+          <div class="fg"><label>省份</label><select id="fProvince" onchange="applyFilters()"><option value="">全部</option></select></div>
+          <div class="fg"><label>类型</label><select id="fType" onchange="applyFilters()"><option value="">全部</option></select></div>
+          <div class="fg"><label>区域</label><select id="fRegion" onchange="applyFilters()"><option value="">全部</option></select></div>
+          <div class="fg"><label>BD</label><select id="fBD" onchange="applyFilters()"><option value="">全部</option></select></div>
+          <div class="fg"><button class="btn btn-ghost" onclick="resetFilters()">重置</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="tbl-header">
+          <h3>网点列表</h3>
+          <span id="resultCount" style="font-size:13px;color:#888"></span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th onclick="sortBy('fh_id')">FH ID ↕</th>
+                <th onclick="sortBy('name')">网点名称 ↕</th>
+                <th onclick="sortBy('province')">省份 ↕</th>
+                <th onclick="sortBy('type_simple')">类型 ↕</th>
+                <th onclick="sortBy('region')">区域 ↕</th>
+                <th onclick="sortBy('bd')">BD ↕</th>
+                <th onclick="sortBy('create_acc')">开通日期 ↕</th>
+                <th onclick="sortBy('status')">状态 ↕</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="branchTbody"></tbody>
+          </table>
+        </div>
+        <div class="empty-state" id="branchEmpty" style="display:none">没有符合条件的网点</div>
+        <div class="pagination" id="branchPagination"></div>
+      </div>
+    </div>
+
+    <!-- Users page (admin only) -->
+    <div id="page-users" class="page">
+      <div class="page-title">用户管理</div>
+      <div class="section-actions">
+        <button class="btn btn-primary" onclick="openUserForm()">+ 新建用户</button>
+      </div>
+      <div class="card">
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>用户名</th><th>邮箱</th><th>角色</th>
+                <th>状态</th><th>创建时间</th><th>最后登录</th><th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="userTbody"></tbody>
+          </table>
+        </div>
+        <div class="empty-state" id="userEmpty" style="display:none">暂无用户</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Branch Detail Modal -->
+<div class="overlay" id="detailModal" onclick="closeDetail(event)">
+  <div class="modal">
+    <div class="modal-head">
+      <div><h2 id="detailTitle"></h2><p id="detailSub"></p></div>
+      <button class="modal-close" onclick="closeDetailBtn()">×</button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+  </div>
+</div>
+
+<!-- User Form Modal -->
+<div class="overlay" id="userModal" onclick="closeUserModal(event)">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-head">
+      <div><h2 id="userModalTitle">新建用户</h2></div>
+      <button class="modal-close" onclick="closeUserModalBtn()">×</button>
+    </div>
+    <div class="form-modal-body">
+      <input type="hidden" id="editUserId">
+      <div class="fm-row"><label>用户名 *</label><input id="fmUsername" placeholder="用户名"></div>
+      <div class="fm-row"><label>邮箱</label><input id="fmEmail" type="email" placeholder="邮箱（选填）"></div>
+      <div class="fm-row">
+        <label>角色 *</label>
+        <select id="fmRole">
+          <option value="viewer">Viewer（只读）</option>
+          <option value="admin">Admin（管理员）</option>
+        </select>
+      </div>
+      <div class="fm-row"><label id="fmPassLabel">密码 *</label><input id="fmPassword" type="password" placeholder="密码"></div>
+      <div class="fm-row" id="fmActiveRow" style="display:none">
+        <label>状态</label>
+        <select id="fmActive"><option value="true">启用</option><option value="false">禁用</option></select>
+      </div>
+      <div id="userFormError" style="color:#f5222d;font-size:13px;display:none"></div>
+    </div>
+    <div class="fm-actions">
+      <button class="btn btn-ghost" onclick="closeUserModalBtn()">取消</button>
+      <button class="btn btn-primary" onclick="submitUserForm()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '';  // same origin
+let token = sessionStorage.getItem('token') || '';
+let currentUser = null;
+let branchPage = 1;
+let branchSort = 'fh_id';
+let branchSortDir = 1;
+let filterTimer = null;
+
+// ── Auth ──────────────────────────────────────────────
+async function doLogin() {
+  const btn = document.getElementById('loginBtn');
+  const errEl = document.getElementById('loginError');
+  const user = document.getElementById('loginUser').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  if (!user || !pass) { showLoginError('请输入用户名和密码'); return; }
+
+  btn.disabled = true; btn.textContent = '登录中...';
+  errEl.style.display = 'none';
+  try {
+    const res = await fetch(`${API}/api/auth/login`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({username: user, password: pass})
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || '登录失败');
+    token = data.access_token;
+    sessionStorage.setItem('token', token);
+    await initApp();
+  } catch(e) {
+    showLoginError(e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '登 录';
+  }
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('loginError');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+function logout() {
+  token = ''; currentUser = null;
+  sessionStorage.removeItem('token');
+  document.getElementById('appLayout').style.display = 'none';
+  document.getElementById('loginPage').style.display = 'flex';
+}
+
+async function initApp() {
+  const res = await apiFetch('/api/auth/me');
+  if (!res.ok) { logout(); return; }
+  currentUser = await res.json();
+
+  document.getElementById('sidebarUsername').textContent = currentUser.username;
+  document.getElementById('sidebarRole').textContent = currentUser.role === 'admin' ? '管理员' : '只读用户';
+  if (currentUser.role === 'admin') {
+    document.getElementById('nav-users').style.display = 'flex';
+  }
+
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('appLayout').style.display = 'flex';
+
+  loadMeta();
+  loadBranches();
+}
+
+// ── API helper ────────────────────────────────────────
+function apiFetch(url, opts = {}) {
+  return fetch(API + url, {
+    ...opts,
+    headers: {'Authorization': `Bearer ${token}`, 'Content-Type':'application/json', ...(opts.headers||{})}
+  });
+}
+
+// ── Navigation ────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`page-${name}`).classList.add('active');
+  document.getElementById(`nav-${name}`).classList.add('active');
+  if (name === 'users') loadUsers();
+}
+
+// ── Meta / Stats ──────────────────────────────────────
+async function loadMeta() {
+  const res = await apiFetch('/api/branches/meta');
+  if (!res.ok) return;
+  const meta = await res.json();
+
+  if (meta.updated_at) {
+    document.getElementById('updatedAt').textContent = meta.updated_at;
+    document.getElementById('updateBar').style.display = 'flex';
+  }
+
+  const hub = (meta.types['HUB']||0);
+  const dc = (meta.types['DC']||0);
+  const dp0 = (meta.types['DP0']||0);
+  const dp13 = (meta.types['DP13000']||0);
+  const dp12 = (meta.types['DP12000']||0);
+  const dp1 = (meta.types['DP1000']||0);
+  const active = meta.statuses['签约']||0;
+  const term = meta.statuses['解约']||0;
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="stat-num">${meta.total}</div><div class="stat-label">网点总数</div></div>
+    <div class="stat-card green"><div class="stat-num" style="color:#52c41a">${active}</div><div class="stat-label">签约中</div></div>
+    <div class="stat-card red"><div class="stat-num" style="color:#f5222d">${term}</div><div class="stat-label">已解约</div></div>
+    <div class="stat-card blue"><div class="stat-num" style="color:#1890ff">${hub+dc}</div><div class="stat-label">HUB / DC</div><div class="stat-sub">HUB ${hub} · DC ${dc}</div></div>
+    <div class="stat-card orange"><div class="stat-num" style="color:#fa8c16">${dp13+dp12+dp1}</div><div class="stat-label">DP 加盟网点</div><div class="stat-sub">DP13000 ${dp13} · DP12000 ${dp12} · DP1000 ${dp1}</div></div>
+    <div class="stat-card purple"><div class="stat-num" style="color:#722ed1">${dp0}</div><div class="stat-label">DP0 / 一键注册</div></div>
+  `;
+
+  const fill = (id, arr) => {
+    const el = document.getElementById(id);
+    arr.forEach(v => { const o = document.createElement('option'); o.value=o.textContent=v; el.appendChild(o); });
+  };
+  fill('fProvince', meta.provinces);
+  fill('fType', meta.types ? Object.keys(meta.types).filter(t=>t&&!['Branch Type','DP'].includes(t)).sort() : []);
+  fill('fRegion', meta.regions);
+  fill('fBD', meta.bds);
+}
+
+// ── Branches ──────────────────────────────────────────
+function debounceFilter() {
+  clearTimeout(filterTimer);
+  filterTimer = setTimeout(applyFilters, 300);
+}
+
+function applyFilters() { branchPage = 1; loadBranches(); }
+function resetFilters() {
+  ['fSearch','fStatus','fProvince','fType','fRegion','fBD'].forEach(id => {
+    const el = document.getElementById(id);
+    el.value = '';
+  });
+  applyFilters();
+}
+
+function sortBy(key) {
+  if (branchSort === key) branchSortDir = -branchSortDir;
+  else { branchSort = key; branchSortDir = 1; }
+  loadBranches();
+}
+
+async function loadBranches() {
+  const params = new URLSearchParams({
+    search: document.getElementById('fSearch').value,
+    province: document.getElementById('fProvince').value,
+    type_simple: document.getElementById('fType').value,
+    region: document.getElementById('fRegion').value,
+    bd: document.getElementById('fBD').value,
+    status: document.getElementById('fStatus').value,
+    page: branchPage,
+    page_size: 50,
+  });
+
+  const res = await apiFetch(`/api/branches?${params}`);
+  if (!res.ok) { if(res.status===401) logout(); return; }
+  const data = await res.json();
+
+  // Client-side sort
+  const branches = data.branches.slice().sort((a,b) => {
+    const av = (a[branchSort]||'').toString();
+    const bv = (b[branchSort]||'').toString();
+    return av.localeCompare(bv,'zh') * branchSortDir;
+  });
+
+  document.getElementById('resultCount').textContent = `共 ${data.total} 条`;
+
+  const tbody = document.getElementById('branchTbody');
+  const empty = document.getElementById('branchEmpty');
+
+  if (!branches.length) {
+    tbody.innerHTML=''; empty.style.display='block';
+    document.getElementById('branchPagination').innerHTML=''; return;
+  }
+  empty.style.display='none';
+
+  tbody.innerHTML = branches.map(b => `
+    <tr>
+      <td><span class="cell-id">${b.fh_id}</span></td>
+      <td><span class="cell-name" title="${b.name||''}">${b.name||'—'}</span></td>
+      <td>${b.province||'—'}</td>
+      <td>${typeBadge(b.type_simple)}</td>
+      <td>${b.region||'—'}</td>
+      <td>${b.bd||'—'}</td>
+      <td style="font-size:12px;color:#888">${b.create_acc||'—'}</td>
+      <td>${statusBadge(b.status)}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick='showDetail(${JSON.stringify(b)})'>详情</button></td>
+    </tr>
+  `).join('');
+
+  renderPagination('branchPagination', data.total, 50, branchPage, p => { branchPage=p; loadBranches(); });
+}
+
+function statusBadge(s) {
+  if(s==='签约') return '<span class="badge b-signed">签约</span>';
+  if(s==='解约') return '<span class="badge b-term">解约</span>';
+  return '<span class="badge b-none">—</span>';
+}
+function typeBadge(t) {
+  if(!t) return '<span class="badge b-none">—</span>';
+  if(t==='HUB') return `<span class="badge b-hub">${t}</span>`;
+  if(t==='DC') return `<span class="badge b-dc">${t}</span>`;
+  if(t==='DP0') return `<span class="badge b-dp0">${t}</span>`;
+  return `<span class="badge b-dp">${t}</span>`;
+}
+
+function renderPagination(elId, total, size, cur, cb) {
+  const pages = Math.ceil(total/size);
+  if(pages<=1){document.getElementById(elId).innerHTML='';return;}
+  let h=`<span class="pg-info">第 ${cur}/${pages} 页</span>`;
+  h+=`<button class="pg-btn" onclick="(${cb})(1)" ${cur===1?'disabled':''}>«</button>`;
+  h+=`<button class="pg-btn" onclick="(${cb})(${cur-1})" ${cur===1?'disabled':''}>‹</button>`;
+  for(let p=Math.max(1,cur-2);p<=Math.min(pages,cur+2);p++)
+    h+=`<button class="pg-btn ${p===cur?'active':''}" onclick="(${cb})(${p})">${p}</button>`;
+  h+=`<button class="pg-btn" onclick="(${cb})(${cur+1})" ${cur===pages?'disabled':''}>›</button>`;
+  h+=`<button class="pg-btn" onclick="(${cb})(${pages})" ${cur===pages?'disabled':''}>»</button>`;
+  document.getElementById(elId).innerHTML=h;
+}
+
+// ── Branch Detail ─────────────────────────────────────
+function showDetail(b) {
+  const v = x => x ? `<span class="iv">${x}</span>` : `<span class="iv empty">—</span>`;
+  document.getElementById('detailTitle').textContent = `${b.fh_id} — ${b.name||''}`;
+  document.getElementById('detailSub').textContent = [b.province,b.type_simple,b.status].filter(Boolean).join(' · ');
+  document.getElementById('detailBody').innerHTML = `
+    <div class="ms">
+      <h4>基本信息</h4>
+      <div class="ir"><span class="il">FH ID</span>${v(b.fh_id)}</div>
+      <div class="ir"><span class="il">网点名称</span>${v(b.name)}</div>
+      <div class="ir"><span class="il">省份</span>${v(b.province)}</div>
+      <div class="ir"><span class="il">区域</span>${v(b.region)}</div>
+      <div class="ir"><span class="il">类型</span>${v(b.type)}</div>
+      <div class="ir"><span class="il">网点分类</span>${v(b.network_type)}</div>
+      <div class="ir"><span class="il">佣金比例</span>${v(b.pct?b.pct+'%':'')}</div>
+      <div class="ir"><span class="il">开通日期</span>${v(b.create_acc)}</div>
+      <div class="ir"><span class="il">更新日期</span>${v(b.date)}</div>
+      <div class="ir"><span class="il">状态</span>${v(b.status)}</div>
+      <div class="ir"><span class="il">解约流程</span>${v(b.termination)}</div>
+      <h4 class="mt">负责人</h4>
+      <div class="ir"><span class="il">AM</span>${v(b.am)}</div>
+      <div class="ir"><span class="il">BD</span>${v(b.bd)}</div>
+      <div class="ir"><span class="il">联系状态</span>${v(b.contact_status)}</div>
+    </div>
+    <div class="ms">
+      <h4>运营信息</h4>
+      <div class="ir"><span class="il">门店装修</span>${v(b.shop_design)}</div>
+      <div class="ir"><span class="il">自有/租赁</span>${v(b.rent_or_own)}</div>
+      <div class="ir"><span class="il">月租金</span>${v(b.rent_amount)}</div>
+      <div class="ir"><span class="il">员工情况</span>${v(b.has_staff)}</div>
+      <div class="ir"><span class="il">员工工资</span>${v(b.staff_cost)}</div>
+      <div class="ir"><span class="il">其他业务</span>${v(b.other_biz)}</div>
+      <h4 class="mt">竞争分析</h4>
+      <div class="ir"><span class="il">竞争品牌</span>${v(b.competitor)}</div>
+      <div class="ir"><span class="il">合作品牌</span>${v(b.partner_brand)}</div>
+      <div class="ir"><span class="il">系统使用</span>${v(b.single_system)}</div>
+      <h4 class="mt">位置信息</h4>
+      <div class="ir"><span class="il">选址类型</span>${v(b.location)}</div>
+      <div class="ir"><span class="il">GPS验证</span>${v(b.gps_correct)}</div>
+      <div class="ir"><span class="il">地址</span>${v(b.address)}</div>
+      <div class="ir"><span class="il">GPS坐标</span>${v(b.gps)}</div>
+      <h4 class="mt">配合度 & 建议</h4>
+      <div class="ir"><span class="il">配合情况</span>${v(b.cooperation)}</div>
+      <div class="ir"><span class="il">关注等级</span>${v(b.attention_level)}</div>
+      <div class="ir"><span class="il">网点建议</span>${v(b.suggestions)}</div>
+    </div>
+  `;
+  document.getElementById('detailModal').classList.add('show');
+  document.body.style.overflow='hidden';
+}
+function closeDetail(e){if(e.target===document.getElementById('detailModal'))closeDetailBtn();}
+function closeDetailBtn(){document.getElementById('detailModal').classList.remove('show');document.body.style.overflow='';}
+
+// ── Users ─────────────────────────────────────────────
+async function loadUsers() {
+  const res = await apiFetch('/api/users');
+  if(!res.ok) return;
+  const users = await res.json();
+  const tbody = document.getElementById('userTbody');
+  const empty = document.getElementById('userEmpty');
+  if(!users.length){tbody.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  tbody.innerHTML = users.map(u => `
+    <tr>
+      <td style="color:#aaa;font-size:12px">${u.id}</td>
+      <td><strong>${u.username}</strong></td>
+      <td style="color:#888;font-size:12px">${u.email||'—'}</td>
+      <td>${u.role==='admin'?'<span class="badge b-admin">Admin</span>':'<span class="badge b-viewer">Viewer</span>'}</td>
+      <td>${u.is_active?'<span class="badge b-signed">启用</span>':'<span class="badge b-term">禁用</span>'}</td>
+      <td style="font-size:12px;color:#888">${u.created_at?.slice(0,10)||'—'}</td>
+      <td style="font-size:12px;color:#888">${u.last_login?.slice(0,16)?.replace('T',' ')||'—'}</td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-ghost btn-sm" onclick='openUserForm(${JSON.stringify(u)})'>编辑</button>
+        ${u.id!==currentUser?.id?`<button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id},'${u.username}')">删除</button>`:''}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openUserForm(user = null) {
+  document.getElementById('editUserId').value = user?.id || '';
+  document.getElementById('userModalTitle').textContent = user ? '编辑用户' : '新建用户';
+  document.getElementById('fmUsername').value = user?.username || '';
+  document.getElementById('fmUsername').disabled = !!user;
+  document.getElementById('fmEmail').value = user?.email || '';
+  document.getElementById('fmRole').value = user?.role || 'viewer';
+  document.getElementById('fmPassword').value = '';
+  document.getElementById('fmPassLabel').textContent = user ? '密码（留空不修改）' : '密码 *';
+  document.getElementById('fmActiveRow').style.display = user ? 'flex' : 'none';
+  if(user) document.getElementById('fmActive').value = String(user.is_active);
+  document.getElementById('userFormError').style.display='none';
+  document.getElementById('userModal').classList.add('show');
+  document.body.style.overflow='hidden';
+}
+
+async function submitUserForm() {
+  const id = document.getElementById('editUserId').value;
+  const isEdit = !!id;
+  const errEl = document.getElementById('userFormError');
+  errEl.style.display='none';
+
+  const body = isEdit ? {
+    email: document.getElementById('fmEmail').value || null,
+    role: document.getElementById('fmRole').value,
+    is_active: document.getElementById('fmActive').value === 'true',
+    password: document.getElementById('fmPassword').value || undefined,
+  } : {
+    username: document.getElementById('fmUsername').value.trim(),
+    email: document.getElementById('fmEmail').value || null,
+    role: document.getElementById('fmRole').value,
+    password: document.getElementById('fmPassword').value,
+  };
+
+  if (!isEdit && !body.username) { errEl.textContent='用户名不能为空'; errEl.style.display='block'; return; }
+  if (!isEdit && !body.password) { errEl.textContent='密码不能为空'; errEl.style.display='block'; return; }
+
+  const res = await apiFetch(isEdit ? `/api/users/${id}` : '/api/users', {
+    method: isEdit ? 'PUT' : 'POST',
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    errEl.textContent = err.detail || '操作失败';
+    errEl.style.display='block'; return;
+  }
+  closeUserModalBtn();
+  loadUsers();
+}
+
+async function deleteUser(id, username) {
+  if (!confirm(`确认删除用户 "${username}"？此操作不可撤销。`)) return;
+  const res = await apiFetch(`/api/users/${id}`, {method:'DELETE'});
+  if (res.ok) loadUsers();
+  else { const e=await res.json(); alert(e.detail||'删除失败'); }
+}
+
+function closeUserModal(e){if(e.target===document.getElementById('userModal'))closeUserModalBtn();}
+function closeUserModalBtn(){document.getElementById('userModal').classList.remove('show');document.body.style.overflow='';}
+
+// ── Keyboard shortcuts ────────────────────────────────
+document.addEventListener('keydown', e => {
+  if(e.key==='Escape'){closeDetailBtn();closeUserModalBtn();}
+});
+
+// ── Enter to login ────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('loginPass').addEventListener('keydown', e => {
+    if(e.key==='Enter') doLogin();
+  });
+  document.getElementById('loginUser').addEventListener('keydown', e => {
+    if(e.key==='Enter') document.getElementById('loginPass').focus();
+  });
+  if(token) initApp();
+});
+</script>
+</body>
+</html>
